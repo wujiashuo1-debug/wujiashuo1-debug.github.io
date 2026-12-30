@@ -1,7 +1,7 @@
 'use strict';
 (() => {
-const bank=window.QUESTIONS, all=bank.map(q=>q.id), topics=[...new Set(bank.map(q=>q.topic))];
-const names={seq:'顺序练习',mix:'随机练习',err:'错题重练',fav:'收藏练习'};
+const bank=window.QUESTIONS, all=bank.map(q=>q.id), judges=bank.filter(q=>q.type==='judge').map(q=>q.id), topics=[...new Set(bank.filter(q=>q.type!=='judge').map(q=>q.topic))];
+const names={seq:'顺序练习',mix:'随机练习',err:'错题重练',fav:'收藏练习',teacher:'易错判断'};
 topics.forEach((t,i)=>names['t'+i]=t);
 const ABC='ABCD', key='cv40-quiz-v1', $=id=>document.getElementById(id);
 const modal=$('modal'), board=$('board'), reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,7 +28,8 @@ function shuffle(src){
 function fresh(){return {active:'seq',sessions:{},err:[],fav:[],solved:[]}}
 function idsFor(mode){
  if(mode==='err'||mode==='fav')return state[mode].slice();
- if(mode.startsWith('t'))return all.filter(id=>qBy(id).topic===names[mode]);
+ if(mode==='teacher')return judges.slice();
+ if(mode.startsWith('t'))return all.filter(id=>!judges.includes(id)&&qBy(id).topic===names[mode]);
  return all.slice();
 }
 function start(mode,ids=idsFor(mode)){
@@ -36,17 +37,37 @@ function start(mode,ids=idsFor(mode)){
  let options={};
  for(const id of order){
   // Preserve any option mentioning another option's letter, e.g. "B 和 C 都可能".
-  options[id]=['mix','err'].includes(mode)&&id!==29?shuffle([0,1,2,3]):[0,1,2,3];
+  const list=qBy(id).options.map((_,i)=>i);
+  options[id]=['mix','err'].includes(mode)&&id!==29&&!judges.includes(id)?shuffle(list):list;
  }
  return {order,options,answers:{},pos:0,finished:false};
 }
 let state=fresh(),persistent=true,offline=false,timer,frame,animId=0;
-function validSession(s){return s&&Array.isArray(s.order)&&s.order.length>0&&s.order.length<=40&&Number.isInteger(s.pos)&&s.pos>=0&&s.pos<s.order.length&&s.order.every(id=>all.includes(id)&&Array.isArray(s.options?.[id])&&s.options[id].slice().sort().join('')==='0123'&&s.answers&&(!Object.hasOwn(s.answers,id)||[0,1,2,3].includes(s.answers[id])))&&new Set(s.order).size===s.order.length}
+function validSession(s){
+ if(!s||!Array.isArray(s.order)||!s.order.length||s.order.length>all.length||!Number.isInteger(s.pos)||s.pos<0||s.pos>=s.order.length||!s.answers||new Set(s.order).size!==s.order.length)return false;
+ return s.order.every(id=>{
+  if(!all.includes(id))return false;
+  const opts=s.options?.[id], n=qBy(id).options.length;
+  return Array.isArray(opts)&&opts.length===n&&new Set(opts).size===n&&opts.every(i=>Number.isInteger(i)&&i>=0&&i<n)&&(!Object.hasOwn(s.answers,id)||opts.includes(s.answers[id]));
+ });
+}
+// Extend existing all-question sessions in place. Keep the original order and answer positions.
+function extendSession(s){
+ const missing=all.filter(id=>!s.order.includes(id));
+ if(!missing.length)return;
+ if(s.finished||s.order.every(id=>Object.hasOwn(s.answers,id)))s.pos=s.order.length;
+ s.finished=false;
+ for(const id of missing){
+  s.order.push(id);
+  s.options[id]=qBy(id).options.map((_,i)=>i);
+ }
+}
 try{
  const z=JSON.parse(localStorage.getItem(key));
  if(z&&Object.hasOwn(names,z.active)&&['err','fav','solved'].every(k=>Array.isArray(z[k])&&z[k].every(id=>all.includes(id)))&&z.sessions){
   state=z;
   for(const m of Object.keys(state.sessions))if(!Object.hasOwn(names,m)||!validSession(state.sessions[m]))delete state.sessions[m];
+  for(const m of ['seq','mix'])if(state.sessions[m])extendSession(state.sessions[m]);
   if(!state.sessions[state.active])state.active='seq';
  }
 }catch(e){persistent=false}
@@ -67,7 +88,7 @@ function paintCat(id,mood){
 }
 function drawDiagram(id,el,animate){
  if(!el||!window.diagram1)return;
- let c=el.getContext('2d'),fn=[1,2,3,13,16,17,18,28,29,30,31,32,33,40].includes(id)?window.diagram1:[4,5,12,14,15,19,20,21,24,25,27,34,35,36].includes(id)?window.diagram2:window.diagram3;
+ let c=el.getContext('2d'),fn=judges.includes(id)?window.diagram4:[1,2,3,13,16,17,18,28,29,30,31,32,33,40].includes(id)?window.diagram1:[4,5,12,14,15,19,20,21,24,25,27,34,35,36].includes(id)?window.diagram2:window.diagram3;
  const startTime=performance.now(),ticket=++animId;
  cancelAnimationFrame(frame);
  function draw(now){
@@ -80,6 +101,7 @@ function drawDiagram(id,el,animate){
  draw(startTime);
 }
 function nav(){
+ $('teacher').innerHTML=icon('bulb')+'<span>老师公开点名的易错题<b>只有这 3 道判断题</b></span><strong>'+(state.active==='teacher'?'练全部':'去练')+icon('arrow')+'</strong>';
  $('openModes').innerHTML=names[state.active]+icon('down');
  $('mistakes').innerHTML=icon('book')+'错题本 '+state.err.length;
  $('stars').innerHTML=icon('star')+'收藏 '+state.fav.length;
@@ -109,15 +131,18 @@ function render(toTop=true){
  if(s.finished){summary(s);if(toTop)window.scrollTo(0,0);return}
  const stat=total(s),good=score(s),n=s.order.length;
  let html='<section class="banner" aria-label="练习进度"><div class="band">本轮进度<i></i>已答 '+stat+' 题</div><div class="stats"><strong>'+num(s.pos+1)+'</strong> / '+num(n)+' <span>答对 '+good+'　答错 '+(stat-good)+'</span></div><div class="paws">✦</div><canvas id="mascot" width="264" height="264" aria-hidden="true"></canvas><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+stat+'" aria-label="已答题数"><i style="width:'+stat/n*100+'%"></i></div></section>';
- html+='<section class="card question'+(given?' done':'')+'"><div class="meta"><div><span class="badge">'+q.topic+'</span>单选题'+(state.active!=='seq'?' · 原题 '+num(id):'')+'</div><button class="bookmark'+(fav?' yes':'')+'" aria-pressed="'+fav+'" data-act="fav">'+icon('star')+(fav?'已收藏':'收藏')+'</button></div><h2 id="prompt">'+q.question.replace(/(最不可能|错误的是|不属于|不能缓解|不是|并非)/g,'<mark>$1</mark>')+'</h2><div class="answers" role="group" aria-labelledby="prompt">';
+ const judge=judges.includes(id);
+ const tag=judge?'<span class="badge flagged">老师明确易错</span>判断题 · '+(judges.indexOf(id)+1)+'/3':'<span class="badge">'+q.topic+'</span>单选题'+(state.active!=='seq'?' · 原题 '+num(id):'');
+ html+='<section class="card question'+(given?' done':'')+'"><div class="meta"><div>'+tag+'</div><button class="bookmark'+(fav?' yes':'')+'" aria-pressed="'+fav+'" data-act="fav">'+icon('star')+(fav?'已收藏':'收藏')+'</button></div><h2 id="prompt">'+q.question.replace(/(最不可能|错误的是|不属于|不能缓解|不是|并非|更宽松|一定|所有真实目标)/g,'<mark>$1</mark>')+'</h2><div class="answers'+(judge?' judge':'')+'" role="group" aria-labelledby="prompt">';
  order.forEach((a,i)=>{
   let hot=given&&(a===goal||a===value),style=hot?(a===goal?'good':'bad'):'';
-  html+='<button class="opt '+style+'" data-answer="'+a+'" '+(given?'disabled':'')+'><span class="letter">'+ABC[i]+'</span><span>'+q.options[a]+'</span>'+(hot?icon(style==='good'?'check':'dismiss'):'')+'</button>';
+  html+='<button class="opt '+style+'" data-answer="'+a+'" '+(given?'disabled':'')+'>'+(judge?'':'<span class="letter">'+ABC[i]+'</span>')+'<span>'+q.options[a]+'</span>'+(hot?icon(style==='good'?'check':'dismiss'):'')+'</button>';
  });
  html+='</div>';
  if(given){
   const right=ABC[order.indexOf(goal)];
-  html+='<div class="feedback" id="feedback" role="status"><h3 class="'+(ok?'':'err')+'">'+icon(ok?'done':'error')+(ok?'答对了！选 '+right:'选了 '+ABC[order.indexOf(value)]+'，正确答案是 '+right)+'</h3><p>'+q.explain+'</p><div class="hint">'+icon('bulb')+'<b>'+q.hint+'</b></div><button class="picture" aria-label="放大图解并重播" data-act="zoom"><canvas id="diagram" width="1392" height="384"></canvas><small>'+icon('zoom')+'点开放大图解</small></button></div>';
+  const verdict=judge?((ok?'答对了！':'你选了「'+q.options[value]+'」，')+'正确答案是「'+q.options[goal]+'」'):(ok?'答对了！选 '+right:'选了 '+ABC[order.indexOf(value)]+'，正确答案是 '+right);
+  html+='<div class="feedback" id="feedback" role="status"><h3 class="'+(ok?'':'err')+'">'+icon(ok?'done':'error')+verdict+'</h3><p>'+q.explain+'</p>'+(q.extra?'<p>'+q.extra+'</p>':'')+'<div class="hint">'+icon('bulb')+'<b>'+q.hint+'</b></div><button class="picture" aria-label="放大图解并重播" data-act="zoom"><canvas id="diagram" width="1392" height="384"></canvas><small>'+icon('zoom')+'点开放大图解</small></button></div>';
  }
  board.innerHTML=html+'</section>';
  paintCat('mascot',!given?'think':ok?'eat':'guilty');
@@ -172,14 +197,14 @@ function activate(mode,reset=false,ids){
 }
 function modes(){
  const option=(m,ico)=>'<button class="choice '+(state.active===m?'current':'')+'" data-mode="'+m+'">'+(ico?icon(ico):'')+names[m]+'<small>'+idsFor(m).length+'</small></button>';
- popup('切换练习','<div class="modegrid">'+option('seq','seq')+option('mix','mix')+option('err','book')+option('fav','star')+'</div><div class="subhead">按知识点练习</div><div class="list">'+topics.map((_,i)=>option('t'+i)).join('')+'</div><button class="restart" data-act="reset">'+icon('restart')+'重新开始当前练习</button><p class="muted">顺序、随机和专题进度分别保存。随机练习会打乱题序和选项，有选项互相引用时保留原顺序。</p>');
+ popup('切换练习','<div class="modegrid">'+option('seq','seq')+option('mix','mix')+option('err','book')+option('fav','star')+'</div><div class="subhead">老师公开点名的易错题只有这 3 道判断题</div><div class="list">'+option('teacher','bulb')+'</div><div class="subhead">按知识点练单选题</div><div class="list">'+topics.map((_,i)=>option('t'+i)).join('')+'</div><button class="restart" data-act="reset">'+icon('restart')+'重新开始当前练习</button><p class="muted">顺序、随机和专题进度分别保存。随机练习会打乱题序和单选题的选项。判断题和选项互相引用的题保留选项顺序。</p>');
 }
 function sheet(){
  const s=session(),n=total(s);
  popup('答题卡 · '+n+' / '+s.order.length,'<div class="legend"><i class="right"></i>答对 '+score(s)+'<i class="wrong"></i>答错 '+(n-score(s))+'<i class="blank"></i>未答 '+(s.order.length-n)+'</div>'+grid(s)+'<button class="wide primary" data-act="'+(n===s.order.length?'finish':'blank')+'">'+(n===s.order.length?'查看成绩':'继续未答题')+'</button><button class="restart" data-act="reset">'+icon('restart')+'重新开始本轮</button>')
 }
 function help(){
- popup('使用说明','<div class="copy"><b>点选即判分</b><p>每题选完就能看解析、口诀和图解。点开图解可以左右滑动，也可以横屏看。</p><div class="subhead">错题和进度</div><p>答错自动加入错题本，重新答对就移出。点星标可长期收藏。切换右上角的模式可分专题练习。</p><div class="subhead">在手机上随时练</div><p>用 Safari 或 Chrome 打开本页，选择「添加到主屏幕」。页面下方显示「可离线练习」后，断网也能在同一浏览器刷题。</p><div class="subhead">本机记录</div><p>进度只保存在当前浏览器，不会传给其他人。换手机、换浏览器或清除网站数据后，记录不会同步。无痕浏览关闭后也可能丢失。</p></div><button class="wide primary" data-act="dismiss">接着练</button>')
+ popup('使用说明','<div class="copy"><b>40 道单选 · 3 道判断</b><p>老师公开点名的易错题只有这 3 道判断题。简答题和计算题可直接看答案，不计入刷题成绩。</p><div class="subhead">点选即判分</div><p>每题选完就能看解析、口诀和图解。点开图解可以左右滑动，也可以横屏看。</p><div class="subhead">错题和进度</div><p>答错自动加入错题本，重新答对就移出。点星标可长期收藏。切换右上角的模式可分专题练习。</p><div class="subhead">在手机上随时练</div><p>用 Safari 或 Chrome 打开本页，选择「添加到主屏幕」。页面下方显示「可离线练习」后，断网也能在同一浏览器刷题。</p><div class="subhead">本机记录</div><p>进度只保存在当前浏览器，不会传给其他人。换手机、换浏览器或清除网站数据后，记录不会同步。无痕浏览关闭后也可能丢失。</p></div><button class="wide primary" data-act="dismiss">接着练</button>')
 }
 function again(){
  const m=state.active;
@@ -217,17 +242,26 @@ modal.addEventListener('click',e=>{
  else actions(e);
 });
 modal.addEventListener('close',()=>{if(modal.classList.contains('zoomed')&&$('diagram'))drawDiagram(current(),$('diagram'),false)});
+$('teacher').onclick=()=>activate(state.active==='teacher'?'seq':'teacher');
 $('openModes').onclick=modes;$('mistakes').onclick=()=>activate('err');$('stars').onclick=()=>activate('fav');$('help').onclick=help;$('prev').onclick=()=>jump(session().pos-1);$('next').onclick=next;$('sheet').onclick=sheet;
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||modal.open||session().finished)return;
  if(e.key==='ArrowLeft')jump(session().pos-1);
  else if(e.key==='ArrowRight')next();
  else if(/^[a-dA-D1-4]$/.test(e.key)){
- const i=Number(e.key)?+e.key-1:ABC.indexOf(e.key.toUpperCase());choose(session().options[current()][i])
+ const i=Number(e.key)?+e.key-1:ABC.indexOf(e.key.toUpperCase());const choice=session().options[current()][i];if(choice!==undefined)choose(choice)
  }
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)render(false)});
-save();render();
+function openLink(){
+ const mode=location.hash==='#teacher'?'teacher':location.hash==='#all'?'seq':null;
+ if(!mode)return false;
+ activate(mode);
+ try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ return true;
+}
+window.addEventListener('hashchange',openLink);
+if(!openLink()){save();render()}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(reg=>{
   if(reg.scope===new URL('./',location.href).href){offline=true;status()}

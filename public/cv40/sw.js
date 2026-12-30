@@ -1,6 +1,6 @@
 // Only the cv40 path owns this cache. Leave other pages and caches alone.
-const version='bigorange-cv40-v1';
-const files=['./','./index.html','./cat.js','./bank.js','./diagrams.js','./practice.js','./manifest.webmanifest','./cat-192.png','./cat-512.png'];
+const version='bigorange-cv40-v2';
+const files=['./','./index.html','./short.html','./calc.html','./style.css','./cat.js','./bank.js','./diagrams.js','./practice.js','./manifest.webmanifest','./cat-192.png','./cat-512.png'];
 const resources=new Set(files.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version);

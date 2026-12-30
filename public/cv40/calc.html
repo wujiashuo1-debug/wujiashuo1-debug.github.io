@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>大橘刷题 · 二值语义分割</title>
+<meta name="description" content="两档阈值，同一张积水图。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f6f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大橘刷题">
+<link rel="apple-touch-icon" href="./cat-192.png">
+<link rel="icon" href="./cat-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"大橘刷题 · 二值语义分割","inLanguage":"zh-CN","about":"计算机视觉"}</script>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="reading" id="top">
+<header class="shell">
+ <h1><span class="logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="9" rx="2.25" ry="3" transform="rotate(-21 5 9)"/><ellipse cx="9.5" cy="5" rx="2.25" ry="3"/><ellipse cx="15.2" cy="5.4" rx="2.25" ry="3"/><ellipse cx="19.5" cy="10" rx="2.25" ry="3" transform="rotate(21 19.5 10)"/><path d="M6 14c2-2 2-4 6-4s4 2 6 5c3 4 0 7-3 6s-4-1-7 0-6-3-2-7Z"/></svg></span>大橘刷题<span class="course">计算机视觉</span></h1>
+<a class="back" href="./">回到刷题 →</a>
+</header>
+<main id="main">
+<div class="shell">
+<nav class="tabs" aria-label="复习内容"><a href="./">刷题<small>43 题</small></a><a href="./short.html">简答<small>3 题</small></a><a href="./calc.html" aria-current="page">计算<small>1 题</small></a></nav>
+<section class="cover"><p>1 道计算题 · 4 小问 · 20 分</p><h2>二值语义分割</h2><small>两档阈值，同一张积水图。</small><canvas id="readCat" width="240" height="240" aria-hidden="true"></canvas></section>
+<nav class="jump" aria-label="计算题目录"><a href="#data">题目数据</a><a href="#mask">掩码对照</a><a href="#answers">结果速查</a></nav>
+<article id="data">
+<div class="eyebrow"><i>题</i>积水区域分割<small>4 × 4 像素</small></div>
+<h3>给出每个像素的积水概率，求预测掩码、IoU、Dice 和召回率。</h3>
+<p>积水为前景，记为 1。非积水为背景，记为 0。行、列都从 0 数到 3。下面每一格的位置一一对应。</p>
+<div class="pair"><figure><figcaption>预测概率 P</figcaption><div class="mat"><span class="">0.20</span><span class="">0.60</span><span class="">0.80</span><span class="">0.90</span><span class="">0.30</span><span class="edge">0.70</span><span class="">0.80</span><span class="">0.75</span><span class="">0.40</span><span class="edge">0.50</span><span class="">0.65</span><span class="">0.60</span><span class="">0.10</span><span class="">0.20</span><span class="">0.30</span><span class="">0.55</span></div></figure><figure><figcaption>真实掩码 GT</figcaption><div class="mat"><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span></div></figure></div>
+<p class="cue">概率 ≥ 阈值就写 1，小于阈值写 0。压线也算！换阈值时只改预测掩码，GT 始终不动。</p>
+<p class="tip">前 3 问按板书整理。第 4 问老师只提示了召回率，没指定阈值，下面把两种情况都算一遍。比值保留两位小数。</p>
+</article>
+<section class="paper" id="answers">
+<div class="eyebrow"><i>答</i>两档结果速查</div>
+<table class="table" aria-label="两档阈值计算结果">
+<thead><tr><th scope="col">统计量</th><th scope="col">t = 0.50</th><th scope="col">t = 0.70</th></tr></thead>
+<tbody>
+<tr><th scope="row">预测前景</th><td>10</td><td>5</td></tr>
+<tr><th scope="row">真实前景</th><td>6</td><td>6</td></tr>
+<tr><th scope="row">交集</th><td>6</td><td>5</td></tr>
+<tr><th scope="row">并集</th><td>10</td><td>6</td></tr>
+<tr class="metric"><th scope="row">IoU</th><td>0.60</td><td>0.83</td></tr>
+<tr class="metric"><th scope="row">Dice</th><td>0.75</td><td>0.91</td></tr>
+<tr class="metric"><th scope="row">Recall</th><td>1.00</td><td>0.83</td></tr>
+</tbody></table>
+<p class="cue">并集去重算 IoU，交集翻倍算 Dice，召回只看真积水找回了多少。</p>
+</section>
+<section class="paper" id="mask">
+<div class="eyebrow"><i>图</i>两张预测掩码<small>点格子看判断过程</small></div>
+<div class="pair masks"><figure><figcaption>t = 0.50</figcaption><div class="mat"><button class="" data-cell="0" data-threshold="50" aria-label="阈值 0.50，第 0 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="fp" data-cell="1" data-threshold="50" aria-label="阈值 0.50，第 0 行第 1 列，预测 1，误报" aria-pressed="false">1</button><button class="yes" data-cell="2" data-threshold="50" aria-label="阈值 0.50，第 0 行第 2 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="3" data-threshold="50" aria-label="阈值 0.50，第 0 行第 3 列，预测 1，命中" aria-pressed="false">1</button><button class="" data-cell="4" data-threshold="50" aria-label="阈值 0.50，第 1 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="yes" data-cell="5" data-threshold="50" aria-label="阈值 0.50，第 1 行第 1 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="6" data-threshold="50" aria-label="阈值 0.50，第 1 行第 2 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="7" data-threshold="50" aria-label="阈值 0.50，第 1 行第 3 列，预测 1，命中" aria-pressed="false">1</button><button class="" data-cell="8" data-threshold="50" aria-label="阈值 0.50，第 2 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="fp" data-cell="9" data-threshold="50" aria-label="阈值 0.50，第 2 行第 1 列，预测 1，误报" aria-pressed="false">1</button><button class="yes" data-cell="10" data-threshold="50" aria-label="阈值 0.50，第 2 行第 2 列，预测 1，命中" aria-pressed="false">1</button><button class="fp" data-cell="11" data-threshold="50" aria-label="阈值 0.50，第 2 行第 3 列，预测 1，误报" aria-pressed="false">1</button><button class="" data-cell="12" data-threshold="50" aria-label="阈值 0.50，第 3 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="13" data-threshold="50" aria-label="阈值 0.50，第 3 行第 1 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="14" data-threshold="50" aria-label="阈值 0.50，第 3 行第 2 列，预测 0，背景" aria-pressed="false">0</button><button class="fp" data-cell="15" data-threshold="50" aria-label="阈值 0.50，第 3 行第 3 列，预测 1，误报" aria-pressed="false">1</button></div></figure><figure><figcaption>t = 0.70</figcaption><div class="mat"><button class="" data-cell="0" data-threshold="70" aria-label="阈值 0.70，第 0 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="1" data-threshold="70" aria-label="阈值 0.70，第 0 行第 1 列，预测 0，背景" aria-pressed="false">0</button><button class="yes" data-cell="2" data-threshold="70" aria-label="阈值 0.70，第 0 行第 2 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="3" data-threshold="70" aria-label="阈值 0.70，第 0 行第 3 列，预测 1，命中" aria-pressed="false">1</button><button class="" data-cell="4" data-threshold="70" aria-label="阈值 0.70，第 1 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="yes" data-cell="5" data-threshold="70" aria-label="阈值 0.70，第 1 行第 1 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="6" data-threshold="70" aria-label="阈值 0.70，第 1 行第 2 列，预测 1，命中" aria-pressed="false">1</button><button class="yes" data-cell="7" data-threshold="70" aria-label="阈值 0.70，第 1 行第 3 列，预测 1，命中" aria-pressed="false">1</button><button class="" data-cell="8" data-threshold="70" aria-label="阈值 0.70，第 2 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="9" data-threshold="70" aria-label="阈值 0.70，第 2 行第 1 列，预测 0，背景" aria-pressed="false">0</button><button class="fn" data-cell="10" data-threshold="70" aria-label="阈值 0.70，第 2 行第 2 列，预测 0，漏检" aria-pressed="false">0</button><button class="" data-cell="11" data-threshold="70" aria-label="阈值 0.70，第 2 行第 3 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="12" data-threshold="70" aria-label="阈值 0.70，第 3 行第 0 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="13" data-threshold="70" aria-label="阈值 0.70，第 3 行第 1 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="14" data-threshold="70" aria-label="阈值 0.70，第 3 行第 2 列，预测 0，背景" aria-pressed="false">0</button><button class="" data-cell="15" data-threshold="70" aria-label="阈值 0.70，第 3 行第 3 列，预测 0，背景" aria-pressed="false">0</button></div></figure></div>
+<div class="key"><span>命中</span><span>误报</span><span>漏检</span></div>
+<p class="inspect" id="cellInfo" aria-live="polite">看第 2 行第 2 列，概率为 0.65，GT 为 1。左边预测为 1，命中。右边预测为 0，漏掉了这格积水。</p>
+<p class="tip">把阈值从 0.50 提到 0.70，左图的 4 个误报全部消失，但也漏掉了 1 格真积水。IoU 和 Dice 变高，召回率却下降了。</p>
+</section>
+<article id="q1">
+<div class="eyebrow"><i>01</i>板书原题<small>t = 0.50</small></div>
+<h3>写出 4 × 4 预测掩码，分别统计预测前景与真实前景的像素数。</h3>
+<p>从左到右逐格判断。第 2 行第 1 列恰好是 0.50，等于阈值，<strong>这一格也写 1</strong>。</p>
+<div class="pair"><figure><figcaption>预测掩码</figcaption><div class="mat"><span class="">0</span><span class="fp">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="fp">1</span><span class="yes">1</span><span class="fp">1</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="fp">1</span></div></figure><figure><figcaption>真实掩码 GT</figcaption><div class="mat"><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span></div></figure></div>
+<div class="calc"><small>逐行数 1，再相加</small>
+<div>预测前景 = 3 + 3 + 3 + 1 = <em>10</em></div>
+<div>真实前景 = 2 + 3 + 1 + 0 = <em>6</em></div></div>
+</article>
+<article id="q2">
+<div class="eyebrow"><i>02</i>板书原题<small>t = 0.50</small></div>
+<h3>计算交集、并集的像素数，求 IoU 和 Dice 系数。</h3>
+<p><strong>交集</strong>看同一位置两边都是 1 的格子。逐行有 2、3、1、0 个，合计 6 个。</p>
+<p><strong>并集</strong>看至少一边是 1 的格子。两边相加时交集数了两遍，所以减去一次。并集 = 10 + 6 − 6 = 10。</p>
+<div class="calc"><small>IoU = 交集 ÷ 并集</small>
+<div>IoU = 6 ÷ 10 = <em>0.60</em></div></div>
+<div class="calc"><small>Dice = 2 × 交集 ÷（预测前景 + 真实前景）</small>
+<div>Dice = 2 × 6 ÷ (10 + 6)</div><div>= 12 ÷ 16 = <em>0.75</em></div></div>
+</article>
+<article id="q3">
+<div class="eyebrow"><i>03</i>板书原题<small>t = 0.70</small></div>
+<h3>写出新的预测掩码，统计预测前景像素数，重新计算 IoU 和 Dice。</h3>
+<p>回到原始概率矩阵。第 1 行第 1 列是 0.70，<strong>压线保留</strong>。第 2 行第 2 列是 0.65，低于 0.70，改为 0。</p>
+<div class="pair"><figure><figcaption>预测掩码</figcaption><div class="mat"><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="fn">0</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span></div></figure><figure><figcaption>真实掩码 GT</figcaption><div class="mat"><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="yes">1</span><span class="yes">1</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="yes">1</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span><span class="">0</span></div></figure></div>
+<p>预测前景 = 2 + 3 + 0 + 0 = <strong>5</strong>。这 5 格在 GT 里全是 1，所以交集为 <strong>5</strong>。真实前景依然是 6，并集 = 5 + 6 − 5 = <strong>6</strong>。</p>
+<div class="calc">
+<div>IoU = 5 ÷ 6 ≈ <em>0.83</em></div>
+<div>Dice = 2 × 5 ÷ (5 + 6)</div>
+<div>= 10 ÷ 11 ≈ <em>0.91</em></div></div>
+</article>
+<article id="q4">
+<div class="eyebrow"><i>04</i>老师提示的方向<small>两档阈值练习</small></div>
+<h3>计算召回率（Recall）。</h3>
+<p>真实积水有 6 格，模型找回了几格？分母始终是<strong>真实前景总数 6</strong>。老师没有指定这一问用哪档阈值。</p>
+<div class="calc">
+<div>Recall = TP / (TP + FN)</div>
+<div>= 交集 ÷ 真实前景数</div>
+</div>
+<div class="calc"><small>t = 0.50，6 格全找到了</small><div>Recall = 6 ÷ 6 = <em>1.00</em></div></div>
+<div class="calc"><small>t = 0.70，漏了 1 格</small><div>Recall = 5 ÷ 6 ≈ <em>0.83</em></div></div>
+<p class="cue">看到“所有真实目标”就盯住 GT。这道题里，模型报了几格都不改变分母。</p>
+</article>
+<div class="outside"><a href="#top">回到顶部 ↑</a><a href="./#teacher">练老师点名的 3 道判断题 →</a></div>
+</div>
+</main>
+<script src="./cat.js"></script>
+<script>
+const area=document.querySelector('.masks');
+const cells=area.querySelectorAll('button');
+const probs=[...document.querySelectorAll('#data figure:first-child .mat span')].map(el=>el.textContent);
+const truths=[...document.querySelectorAll('#data figure:last-child .mat span')].map(el=>Number(el.textContent));
+function inspectCell(i){
+ const p=probs[i], truth=truths[i];
+ cells.forEach(el=>{
+  const here=Number(el.dataset.cell)===i;
+  el.classList.toggle('selected',here);
+  el.setAttribute('aria-pressed',String(here));
+ });
+ const describe=t=>{
+  const pred=Number(Number(p)>=t);
+  const category=['正确排除','漏检','误报','命中'][pred*2+truth];
+  return '阈值 '+t.toFixed(2)+' 时写 '+pred+'，'+category+'。';
+ };
+ document.getElementById('cellInfo').textContent='第 '+Math.floor(i/4)+' 行第 '+i%4+' 列，概率 '+p+'，GT 为 '+truth+'。'+describe(0.5)+describe(0.7);
+}
+area.addEventListener('click',e=>{const el=e.target.closest('button');if(el)inspectCell(Number(el.dataset.cell))});
+inspectCell(10);
+if(window.cat instanceof Function){const ctx=document.getElementById('readCat').getContext('2d');window.cat(ctx,120,120,233,0.25,"happy")}
+if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+</script>
+</body>
+</html>

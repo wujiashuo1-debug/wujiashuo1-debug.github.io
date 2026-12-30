@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>大橘刷题 · 计算机视觉 40 题</title>
-<meta name="description" content="计算机视觉 40 题随身练习。顺序、随机、错题和收藏练习，每题附图解和速记口诀。进度只保存在本机。">
+<title>大橘刷题 · 计算机视觉 43 题</title>
+<meta name="description" content="计算机视觉 40 道单选、3 道判断，另附 3 道简答与 1 道分割计算题详解。顺序、随机、错题和收藏练习，每题附图解和速记口诀。进度只保存在本机。">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f4f6f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./cat-192.png">
 <link rel="icon" href="./cat-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Quiz","name":"大橘刷题 · 计算机视觉 40 题","inLanguage":"zh-CN","about":"计算机视觉"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Quiz","name":"大橘刷题 · 计算机视觉 43 题","inLanguage":"zh-CN","about":"计算机视觉"}</script>
 <style>
 :root{--fg:#142f2c;--muted:#637574;--pine:#0c7159;--mist:#e4f5ec;--paper:#f4f6f6;--line:#dce4e2;--coral:#bb473b;--sun:#ffb148;--radius:19px;color-scheme:light;font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--fg);font-synthesis:weight;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box}
@@ -156,6 +156,7 @@ dialog:not(.zoomed):before{content:"";width:38px;height:5px;display:block;backgr
 @media(max-width:355px){.course{display:none}.opt{font-size:15px}.band{font-size:12px}.stats span{display:none}.numbers{grid-template-columns:repeat(5,1fr)}.choice{font-size:14px;padding:12px 8px;gap:4px}.choice svg{width:16px}.modegrid{gap:7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <header class="shell">
@@ -164,6 +165,8 @@ dialog:not(.zoomed):before{content:"";width:38px;height:5px;display:block;backgr
 </header>
 <main id="main">
  <div class="shell">
+  <nav class="tabs" aria-label="复习内容"><a href="./" aria-current="page">刷题<small>43 题</small></a><a href="./short.html">简答<small>3 题</small></a><a href="./calc.html">计算<small>1 题</small></a></nav>
+  <button id="teacher">老师公开点名的易错题只有这 3 道判断题</button>
   <div id="board"></div>
   <nav class="under" aria-label="复习">
    <button id="mistakes">错题本</button><button id="stars">收藏夹</button><button id="help">使用说明</button>

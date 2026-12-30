@@ -582,3 +582,58 @@ c.restore();
 }
 window.diagram3=diagram3;
 })();
+
+;(()=>{
+  const ink='#111C35', panel='#203658', paper='#FFF5DD', mint='#5CE6CD', apricot='#FFB449', rose='#FF7978', blue='#86CEFF';
+  window.diagram4=function(c,id,t=6,p=1){
+    c.save();
+    c.lineCap='round';c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';
+    function ease(a,b){let u=Math.max(0,Math.min(1,(p-a)/(b-a)));return u*u*(3-2*u)}
+    function txt(s,x,y,n,color=paper){c.font='700 '+n+'px "Noto Sans CJK SC",sans-serif';c.fillStyle=color;c.fillText(s,x,y-1)}
+    function box(x,y,w,h,col,r=15){c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle=col;c.fill()}
+    function line(x,y,u,v,col,w=4){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+    if(id===41){
+      txt('10 个 IoU 阈值',190,39,42,mint);
+      txt('每次加 0.05',562,39,40);
+      txt('越高越严格',942,39,41,apricot);
+      for(let i=0;i<10;i++){
+        const x=80+i*107,q=ease(i*.041,i*.041+.20),h=20+(12+12*i)*q;
+        box(x,208-h/2,82,h,panel,10);
+        box(x,208-h/2,82,h,i<5?mint:apricot,10);
+        txt(((50+5*i)/100).toFixed(2),x,252,37);
+      }
+      const u=ease(.03,.58),x=80+963*u;
+      paw(c,x,194-45*u-Math.abs(Math.sin(Math.PI*9*u))*12,31+22*u,ink);
+    }else if(id===42){
+      cat(c,122,148,202,t,'think');
+      txt('Dice Loss = 1 − Dice',667,39,47);
+      for(let i=0;i<10;i++){
+        const col=i<8?mint:apricot,k=ease(i*.035,i*.035+.15);
+        box(298+i*82,116,73,62,panel,10);
+        box(298+i*82,116+30*(1-k),73,2+60*k,col,10)
+      }
+      txt('Dice = 0.8',544,186,41,mint);
+      txt('损失 = 0.2',976,186,40,apricot);
+      txt('Dice Loss 不一定比 BCE 更好',670,252,39);
+    }else if(id===43){
+      const groups=[[170,'找对 7 只','TP',mint],[535,'漏掉 3 只','FN',apricot],[904,'误报 1 只','FP',rose]];
+      groups.forEach(([x,label,tag,col],i)=>{
+        const dy=(1-ease(i*.10,.29+i*.10))*13;
+        if(i<2)cat(c,x-96,49+dy,84,t,i?'sleep':'happy',i?'#A9BBDB':'#FFAB40');
+        else bird(c,x-96,49+dy,84,t);
+        txt(tag+'  '+label,x+52,51+dy,35,col);
+      });
+      box(281,191,531,169,panel,25);box(839,191,531,169,panel,25);
+      txt('召回率看实际有几只',281,147,39,apricot);
+      txt('精确率看预测有几只',839,147,39,rose);
+      for(let i=0;i<2;i++){
+        const x=i?839:281;
+        txt('7 ÷ (7 +',x-132,226,42);
+        txt(i?'1':'3',x-30,226,43,i?rose:apricot);
+        txt(') =',x+28,226,41);
+        txt(i?'7 / 8':'7 / 10',x+135,226,45,mint);
+      }
+    }
+    c.restore()
+  };
+})();
